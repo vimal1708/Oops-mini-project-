@@ -1,0 +1,252 @@
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import java.awt.*;
+import java.awt.event.*;
+import java.util.ArrayList;
+
+class WasteRecord {
+    String area, truckId, status;
+    double weight;
+
+    public WasteRecord(String area, String truckId, double weight, String status) {
+        this.area = area;
+        this.truckId = truckId;
+        this.weight = weight;
+        this.status = status;
+    }
+}
+
+public class SmartWasteTracker extends JFrame {
+
+    private CardLayout cardLayout;
+    private JPanel mainPanel;
+    private ArrayList<WasteRecord> records = new ArrayList<>();
+
+    private JTextField areaField, truckField, weightField;
+    private JComboBox<String> statusBox;
+    private DefaultTableModel tableModel;
+
+    public SmartWasteTracker() {
+        setTitle("VS Waste Management System");
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setSize(900, 600);
+        setLocationRelativeTo(null);
+
+        cardLayout = new CardLayout();
+        mainPanel = new JPanel(cardLayout);
+
+        mainPanel.add(createHomePage(), "Home");
+        mainPanel.add(createAddPage(), "Add");
+        mainPanel.add(createManagePage(), "Manage");
+        mainPanel.add(createViewPage(), "View");
+
+        add(mainPanel);
+        setVisible(true);
+    }
+
+    // ---------- Home Page ----------
+    private JPanel createHomePage() {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.setBackground(new Color(70, 130, 180));
+
+        JLabel title = new JLabel("VS Waste Management System", SwingConstants.CENTER);
+        title.setFont(new Font("Verdana", Font.BOLD, 26));
+        title.setForeground(Color.WHITE);
+        panel.add(title, BorderLayout.NORTH);
+
+        JPanel buttonPanel = new JPanel();
+        buttonPanel.setOpaque(false);
+
+        JButton addBtn = createNavButton("Add Record", "Add");
+        JButton manageBtn = createNavButton("Update / Delete", "Manage");
+        JButton viewBtn = createNavButton("View All", "View");
+
+        buttonPanel.add(addBtn);
+        buttonPanel.add(manageBtn);
+        buttonPanel.add(viewBtn);
+        panel.add(buttonPanel, BorderLayout.CENTER);
+
+        return panel;
+    }
+
+    // ---------- Add Page ----------
+    private JPanel createAddPage() {
+        JPanel panel = new JPanel(new GridBagLayout());
+        panel.setBackground(new Color(224, 255, 255));
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(10, 10, 10, 10);
+
+        JLabel title = new JLabel("Add Waste Record");
+        title.setFont(new Font("Segoe UI", Font.BOLD, 22));
+
+        gbc.gridx = 0; gbc.gridy = 0; gbc.gridwidth = 2;
+        panel.add(title, gbc);
+        gbc.gridwidth = 1;
+
+        gbc.gridy++; panel.add(new JLabel("Area:"), gbc);
+        gbc.gridx = 1; areaField = new JTextField(15); panel.add(areaField, gbc);
+
+        gbc.gridx = 0; gbc.gridy++; panel.add(new JLabel("Truck ID:"), gbc);
+        gbc.gridx = 1; truckField = new JTextField(15); panel.add(truckField, gbc);
+
+        gbc.gridx = 0; gbc.gridy++; panel.add(new JLabel("Weight (kg):"), gbc);
+        gbc.gridx = 1; weightField = new JTextField(15); panel.add(weightField, gbc);
+
+        gbc.gridx = 0; gbc.gridy++; panel.add(new JLabel("Status:"), gbc);
+        gbc.gridx = 1; statusBox = new JComboBox<>(new String[]{"Pending", "In Progress", "Completed"});
+        panel.add(statusBox, gbc);
+
+        gbc.gridx = 0; gbc.gridy++;
+        JButton saveBtn = new JButton("Save Record");
+        saveBtn.setBackground(new Color(60, 179, 113));
+        saveBtn.setForeground(Color.WHITE);
+        saveBtn.addActionListener(e -> saveRecord());
+        panel.add(saveBtn, gbc);
+
+        gbc.gridx = 1;
+        JButton backBtn = new JButton("Back");
+        backBtn.setBackground(new Color(100, 149, 237));
+        backBtn.setForeground(Color.WHITE);
+        backBtn.addActionListener(e -> cardLayout.show(mainPanel, "Home"));
+        panel.add(backBtn, gbc);
+
+        return panel;
+    }
+
+    // ---------- Manage Page ----------
+    private JPanel createManagePage() {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.setBackground(new Color(255, 248, 220));
+
+        JLabel label = new JLabel("Update / Delete Records", SwingConstants.CENTER);
+        label.setFont(new Font("Segoe UI", Font.BOLD, 22));
+        panel.add(label, BorderLayout.NORTH);
+
+        JTextArea display = new JTextArea(10, 50);
+        display.setEditable(false);
+        JScrollPane scroll = new JScrollPane(display);
+        panel.add(scroll, BorderLayout.CENTER);
+
+        JPanel buttons = new JPanel();
+
+        JButton updateBtn = new JButton("Update Status");
+        updateBtn.setBackground(new Color(255, 165, 0));
+        updateBtn.addActionListener(e -> {
+            if (records.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "No records to update!");
+                return;
+            }
+            String area = JOptionPane.showInputDialog(this, "Enter Area to Update:");
+            for (WasteRecord r : records) {
+                if (r.area.equalsIgnoreCase(area)) {
+                    r.status = JOptionPane.showInputDialog(this, "Enter new status:");
+                    JOptionPane.showMessageDialog(this, "Status updated!");
+                    return;
+                }
+            }
+            JOptionPane.showMessageDialog(this, "Area not found!");
+        });
+
+        JButton deleteBtn = new JButton("Delete Record");
+        deleteBtn.setBackground(new Color(220, 20, 60));
+        deleteBtn.setForeground(Color.WHITE);
+        deleteBtn.addActionListener(e -> {
+            String area = JOptionPane.showInputDialog(this, "Enter Area to Delete:");
+            records.removeIf(r -> r.area.equalsIgnoreCase(area));
+            JOptionPane.showMessageDialog(this, "Record deleted (if found).");
+        });
+
+        JButton refreshBtn = new JButton("Refresh");
+        refreshBtn.setBackground(new Color(70, 130, 180));
+        refreshBtn.setForeground(Color.WHITE);
+        refreshBtn.addActionListener(e -> {
+            display.setText("");
+            for (WasteRecord r : records) {
+                display.append(String.format("%s | %s | %.2f kg | %s\n", r.area, r.truckId, r.weight, r.status));
+            }
+        });
+
+        JButton backBtn = new JButton("Back");
+        backBtn.addActionListener(e -> cardLayout.show(mainPanel, "Home"));
+
+        buttons.add(updateBtn);
+        buttons.add(deleteBtn);
+        buttons.add(refreshBtn);
+        buttons.add(backBtn);
+
+        panel.add(buttons, BorderLayout.SOUTH);
+        return panel;
+    }
+
+    // ---------- View Page ----------
+    private JPanel createViewPage() {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.setBackground(new Color(245, 245, 245));
+
+        JLabel label = new JLabel("All Waste Records", SwingConstants.CENTER);
+        label.setFont(new Font("Segoe UI", Font.BOLD, 22));
+        panel.add(label, BorderLayout.NORTH);
+
+        tableModel = new DefaultTableModel(new Object[]{"Area", "Truck ID", "Weight (kg)", "Status"}, 0);
+        JTable table = new JTable(tableModel);
+        table.setRowHeight(25);
+        panel.add(new JScrollPane(table), BorderLayout.CENTER);
+
+        JButton refreshBtn = new JButton("Refresh");
+        refreshBtn.addActionListener(e -> refreshTable());
+        JButton backBtn = new JButton("Back");
+        backBtn.addActionListener(e -> cardLayout.show(mainPanel, "Home"));
+
+        JPanel bottom = new JPanel();
+        bottom.add(refreshBtn);
+        bottom.add(backBtn);
+        panel.add(bottom, BorderLayout.SOUTH);
+
+        return panel;
+    }
+
+    // ---------- Helper Methods ----------
+    private JButton createNavButton(String text, String page) {
+        JButton btn = new JButton(text);
+        btn.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        btn.setBackground(new Color(100, 149, 237));
+        btn.setForeground(Color.WHITE);
+        btn.setFocusPainted(false);
+        btn.setPreferredSize(new Dimension(200, 50));
+        btn.addActionListener(e -> cardLayout.show(mainPanel, page));
+        return btn;
+    }
+
+    private void saveRecord() {
+        try {
+            String area = areaField.getText();
+            String truck = truckField.getText();
+            double weight = Double.parseDouble(weightField.getText());
+            String status = (String) statusBox.getSelectedItem();
+
+            if (area.isEmpty() || truck.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Please fill all fields!");
+                return;
+            }
+
+            records.add(new WasteRecord(area, truck, weight, status));
+            JOptionPane.showMessageDialog(this, "Record added successfully!");
+            areaField.setText("");
+            truckField.setText("");
+            weightField.setText("");
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Invalid weight value!");
+        }
+    }
+
+    private void refreshTable() {
+        tableModel.setRowCount(0);
+        for (WasteRecord r : records) {
+            tableModel.addRow(new Object[]{r.area, r.truckId, r.weight, r.status});
+        }
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(SmartWasteTracker::new);
+    }
+}
